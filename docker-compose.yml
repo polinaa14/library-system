@@ -1,0 +1,90 @@
+# Локальный запуск всей системы: docker compose up --build
+# Секреты ниже — только для разработки!
+x-common: &common
+  restart: unless-stopped
+  networks: [library]
+
+services:
+  mongo:
+    <<: *common
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  user-service:
+    <<: *common
+    build: ./user-service
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      DB_NAME: users_db
+      JWT_SECRET: dev-secret-change-me
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  catalog-service:
+    <<: *common
+    build: ./catalog-service
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      DB_NAME: catalog_db
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  loan-service:
+    <<: *common
+    build: ./loan-service
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      DB_NAME: loans_db
+      CATALOG_SERVICE_URL: http://catalog-service:4002
+    depends_on:
+      mongo: { condition: service_healthy }
+      catalog-service: { condition: service_started }
+
+  report-service:
+    <<: *common
+    build: ./report-service
+    environment:
+      LOAN_SERVICE_URL: http://loan-service:4003
+      CATALOG_SERVICE_URL: http://catalog-service:4002
+    depends_on:
+      - loan-service
+      - catalog-service
+
+  gateway:
+    <<: *common
+    build: ./gateway
+    ports:
+      - "4000:4000"
+    environment:
+      JWT_SECRET: dev-secret-change-me
+      USER_SERVICE_URL: http://user-service:4001
+      CATALOG_SERVICE_URL: http://catalog-service:4002
+      LOAN_SERVICE_URL: http://loan-service:4003
+      REPORT_SERVICE_URL: http://report-service:4004
+    depends_on:
+      - user-service
+      - catalog-service
+      - loan-service
+      - report-service
+
+  # Одноразовое наполнение данными: docker compose run --rm seed
+  seed:
+    build: ./scripts
+    networks: [library]
+    profiles: ["seed"]
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+    depends_on:
+      mongo: { condition: service_healthy }
+
+networks:
+  library:
+
+volumes:
+  mongo-data:

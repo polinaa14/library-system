@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Библиотека — прототип</title>
+<style>
+  :root {
+    --bg:#f4f1ec; --card:#fffdf9; --ink:#2b2622; --muted:#7a7068; --line:#e7e0d6;
+    --accent:#8c3b2a; --accent-2:#b5533c; --accent-soft:#f6e6e0;
+    --ok:#2f7d55; --ok-soft:#e3f2ea; --bad:#b3372b; --bad-soft:#fbe7e4; --warn:#a8741a; --warn-soft:#fbf0d9;
+    --radius:14px; --shadow:0 1px 2px rgba(60,40,20,.06), 0 6px 18px rgba(60,40,20,.06);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  h1,h2,h3 { font-family: Georgia, "Times New Roman", serif; letter-spacing:.2px; }
+
+  header { background:linear-gradient(135deg,#6e2c1e,#8c3b2a 55%,#a24b35); color:#fff; padding:18px 24px; }
+  .bar { max-width:1040px; margin:0 auto; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:12px; flex:1; min-width:240px; }
+  .logo { width:42px; height:42px; border-radius:11px; background:rgba(255,255,255,.16); display:grid; place-items:center; font-size:22px; }
+  header h1 { font-size:19px; margin:0; line-height:1.2; }
+  header small { opacity:.8; display:block; font-family:"Segoe UI",system-ui,sans-serif; font-size:12.5px; margin-top:2px; }
+  #who { background:rgba(255,255,255,.14); padding:6px 12px; border-radius:20px; font-size:13.5px; }
+  #logout { background:#fff; color:var(--accent); border:none; }
+
+  main { max-width:1040px; margin:22px auto 48px; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; margin-bottom:18px; box-shadow:var(--shadow); }
+  .card h2 { font-size:19px; margin:0 0 14px; color:var(--accent); }
+  .card h3 { font-size:15px; margin:20px 0 8px; color:var(--ink); }
+
+  input, select { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); min-width:0; }
+  input:focus { outline:2px solid var(--accent-soft); border-color:var(--accent-2); }
+  button { font:inherit; font-weight:600; padding:9px 16px; border-radius:10px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; transition:.15s; }
+  button:hover:not(:disabled) { background:var(--accent-2); transform:translateY(-1px); }
+  button.ghost { background:transparent; color:var(--accent); }
+  button.ghost:hover:not(:disabled) { background:var(--accent-soft); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .row input { flex:1 1 170px; }
+
+  .msg { position:fixed; top:16px; right:16px; max-width:340px; padding:12px 16px; border-radius:12px; box-shadow:var(--shadow); display:none; z-index:10; font-weight:600; }
+  .msg.err { display:block; background:var(--bad-soft); color:var(--bad); border:1px solid #f1c3bd; }
+  .msg.ok { display:block; background:var(--ok-soft); color:var(--ok); border:1px solid #bfe0cd; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:20px; }
+  .book { display:flex; flex-direction:column; gap:10px; }
+  .cover { position:relative; aspect-ratio:2/3; border-radius:4px 10px 10px 4px; overflow:hidden; background:#e9e2d8;
+    box-shadow: 0 2px 4px rgba(40,25,10,.25), 0 10px 22px rgba(40,25,10,.18); transition:.2s; }
+  .book:hover .cover { transform:translateY(-4px); box-shadow: 0 4px 8px rgba(40,25,10,.28), 0 16px 28px rgba(40,25,10,.22); }
+  .cover img { width:100%; height:100%; object-fit:cover; display:block; }
+  .cover::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(90deg, rgba(0,0,0,.28) 0, rgba(255,255,255,.12) 3%, rgba(0,0,0,.06) 6%, transparent 12%); }
+  .fallback { position:absolute; inset:0; padding:22px 16px 18px 22px; display:flex; flex-direction:column; justify-content:space-between; text-align:center; color:#fff;
+    background:linear-gradient(160deg, var(--c1), var(--c2)); }
+  .fallback::before { content:""; position:absolute; inset:10px 8px 10px 14px; border:1px solid rgba(255,255,255,.35); pointer-events:none; }
+  .ft { font:700 clamp(15px,1.7vw,19px)/1.25 Georgia,"Times New Roman",serif; margin-top:18px; text-wrap:balance; }
+  .fl { width:34px; height:2px; background:rgba(255,255,255,.6); margin:8px auto; }
+  .fa { font:600 12px/1.3 "Segoe UI",system-ui,sans-serif; letter-spacing:1.2px; text-transform:uppercase; opacity:.9; margin-bottom:6px; }
+  .info h3 { margin:0; font-size:15px; line-height:1.3; color:var(--ink); }
+  .author { color:var(--muted); font-size:13.5px; margin-top:2px; }
+  .meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; }
+  .chip { font-size:12px; padding:3px 10px; border-radius:20px; background:var(--accent-soft); color:var(--accent); font-weight:600; }
+  .avail { font-size:12.5px; font-weight:600; color:var(--ok); }
+  .avail.none { color:var(--bad); }
+  .book button { width:100%; }
+
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { color:var(--muted); font-weight:600; font-size:12.5px; text-transform:uppercase; letter-spacing:.5px; }
+  tr:last-child td { border-bottom:none; }
+  .muted { color:var(--muted); font-size:13.5px; }
+  .tag { padding:3px 11px; border-radius:20px; font-size:12px; font-weight:700; background:var(--warn-soft); color:var(--warn); }
+  .tag.RETURNED { background:var(--ok-soft); color:var(--ok); }
+  .tag.OVERDUE { background:var(--bad-soft); color:var(--bad); }
+  .tag.ACTIVE { background:#e4eefb; color:#2c5aa0; }
+  .hidden { display:none !important; }
+
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .stat { background:var(--accent-soft); border-radius:12px; padding:14px; }
+  .stat span { font-size:12.5px; color:var(--muted); }
+  .stat b { display:block; font:700 28px Georgia,serif; color:var(--accent); }
+  .stat.bad b { color:var(--bad); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width:760px) { .two { grid-template-columns:1fr; } }
+  footer { text-align:center; color:var(--muted); font-size:12.5px; padding-bottom:30px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <div class="logo">📚</div>
+      <div>
+        <h1>Библиотечные ресурсы</h1>
+        <small>Каталог, выдача и учёт изданий</small>
+      </div>
+    </div>
+    <span id="who">Гость</span>
+    <button id="logout" class="hidden">Выйти</button>
+  </div>
+</header>
+<main>
+  <div id="msg" class="msg"></div>
+
+  <section id="auth" class="card">
+    <h2>Вход и регистрация</h2>
+    <div class="row">
+      <input id="email" type="email" placeholder="Email">
+      <input id="password" type="password" placeholder="Пароль">
+      <input id="fullName" placeholder="ФИО (для регистрации)">
+    </div>
+    <div class="row">
+      <button id="login">Войти</button>
+      <button id="register" class="ghost">Зарегистрироваться</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Каталог</h2>
+    <div class="row">
+      <input id="q" placeholder="Название или автор">
+      <input id="genre" placeholder="Жанр">
+      <button id="search">Найти</button>
+    </div>
+    <div id="books" class="grid"></div>
+  </section>
+
+  <section id="mine" class="card hidden">
+    <h2>Мои выдачи</h2>
+    <table><thead><tr><th>Книга</th><th>Вернуть до</th><th>Статус</th><th>Штраф, ₽</th><th></th></tr></thead>
+    <tbody id="loans"></tbody></table>
+  </section>
+
+  <section id="admin" class="card hidden">
+    <h2>Панель библиотекаря</h2>
+    <div id="stats" class="stats"></div>
+    <div class="two">
+      <div>
+        <h3>Популярные книги</h3>
+        <table><tbody id="popular"></tbody></table>
+      </div>
+      <div>
+        <h3>Просроченные выдачи</h3>
+        <table><tbody id="overdue"></tbody></table>
+      </div>
+    </div>
+    <h3>Добавить книгу</h3>
+    <div class="row">
+      <input id="bTitle" placeholder="Название">
+      <input id="bAuthors" placeholder="Авторы через запятую">
+      <input id="bIsbn" placeholder="ISBN">
+      <input id="bGenre" placeholder="Жанр">
+      <input id="bYear" type="number" placeholder="Год">
+      <input id="bCopies" type="number" placeholder="Экземпляров" value="1">
+      <button id="addBook">Добавить</button>
+    </div>
+  </section>
+</main>
+<footer>Курсовая работа · микросервисная архитектура · GraphQL API Gateway</footer>
+<script src="app.js"></script>
+</body>
+</html>

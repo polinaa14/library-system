@@ -1,0 +1,91 @@
+# Контракт GraphQL API (единая точка входа — API Gateway)
+
+enum Role { READER LIBRARIAN }
+enum LoanStatus { ACTIVE RETURNED OVERDUE }
+
+type User {
+  id: ID!
+  email: String!
+  fullName: String!
+  role: Role!
+  createdAt: String!
+}
+
+type Book {
+  id: ID!
+  title: String!
+  authors: [String!]!
+  isbn: String!
+  year: Int
+  genre: String!
+  description: String!
+  totalCopies: Int!
+  availableCopies: Int!
+}
+
+type Loan {
+  id: ID!
+  userId: ID!
+  bookId: ID!
+  bookTitle: String!
+  borrowedAt: String!
+  dueAt: String!
+  returnedAt: String
+  status: LoanStatus!
+  fine: Int!
+}
+
+type AuthPayload {
+  token: String!
+  user: User!
+}
+
+type PopularBook {
+  bookId: ID!
+  title: String!
+  loansCount: Int!
+}
+
+type Summary {
+  totalBooks: Int!
+  totalLoans: Int!
+  activeLoans: Int!
+  overdueLoans: Int!
+}
+
+input RegisterInput {
+  email: String!
+  password: String!
+  fullName: String!
+}
+
+input BookInput {
+  title: String!
+  authors: [String!]!
+  isbn: String!
+  year: Int
+  genre: String!
+  description: String
+  totalCopies: Int!
+}
+
+type Query {
+  books(query: String, genre: String): [Book!]!
+  book(id: ID!): Book
+  me: User
+  myLoans: [Loan!]!
+  loans(status: LoanStatus): [Loan!]!          # только LIBRARIAN
+  popularBooks(limit: Int = 5): [PopularBook!]! # только LIBRARIAN
+  overdueLoans: [Loan!]!                         # только LIBRARIAN
+  summary: Summary!                              # только LIBRARIAN
+}
+
+type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(email: String!, password: String!): AuthPayload!
+  addBook(input: BookInput!): Book!             # только LIBRARIAN
+  updateBook(id: ID!, input: BookInput!): Book! # только LIBRARIAN
+  removeBook(id: ID!): Boolean!                 # только LIBRARIAN
+  borrowBook(bookId: ID!): Loan!                # авторизованный пользователь
+  returnBook(loanId: ID!): Loan!                # владелец выдачи или LIBRARIAN
+}
