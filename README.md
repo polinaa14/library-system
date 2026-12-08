@@ -43,23 +43,7 @@ mutation { returnBook(loanId: "<id>") { status fine } }
 query { summary { totalBooks totalLoans activeLoans overdueLoans } }   # только библиотекарь
 ```
 
-## Что снять на скриншоты для отчёта
-1. `docker compose ps` — все сервисы запущены.
-2. Веб-клиент: каталог после входа читателем.
-3. Веб-клиент: «Мои выдачи» после выдачи книги.
-4. Веб-клиент: панель библиотекаря (сводка, популярные книги).
-5. Песочница Apollo: запрос `borrowBook` и ответ.
-6. Попытка читателя вызвать `summary` — ошибка `FORBIDDEN`.
-7. (по желанию) `kubectl get pods,svc -n library` после развёртывания в Kubernetes.
 
-## Развёртывание в Kubernetes
-
-```bash
-# образы собрать и загрузить в реестр, имя образов поправить в k8s/10-services.yaml
-kubectl apply -f k8s/
-kubectl get pods,svc -n library
-```
-Для minikube: `minikube addons enable ingress`, затем добавить в hosts `library.local`.
 
 ## Тесты и проверка типов
 
